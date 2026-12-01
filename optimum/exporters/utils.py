@@ -626,7 +626,7 @@ def check_dummy_inputs_are_allowed(model: Union["PreTrainedModel", "ModelMixin"]
     Args:
         model ([`PreTrainedModel`] or [`ModelMixin`]):
             The model instance.
-        model_inputs (`Iterable[str]`):
+        dummy_input_names (`Iterable[str]`):
             The model input names.
     """
 
