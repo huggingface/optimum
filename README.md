@@ -58,11 +58,13 @@ To install from source:
 python -m pip install git+https://github.com/huggingface/optimum.git
 ```
 
-For the accelerator-specific features, append `optimum[accelerator_type]` to the above command:
+Accelerator packages can require a released version of Optimum. For ONNX Runtime, install the released packages together in a separate environment:
 
 ```bash
-python -m pip install optimum[onnxruntime]@git+https://github.com/huggingface/optimum.git
+python -m pip install "optimum[onnxruntime]"
 ```
+
+To install the ONNX integration from source, follow the [Optimum ONNX installation guide](https://huggingface.co/docs/optimum-onnx/installation).
 
 ## Accelerated Inference
 
