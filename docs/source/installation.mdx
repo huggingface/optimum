@@ -38,8 +38,10 @@ If you'd like to play with the examples or need the bleeding edge of the code an
 python -m pip install git+https://github.com/huggingface/optimum.git
 ```
 
-For the accelerator-specific features, you can install them by appending `optimum[accelerator_type]` to the `pip` command, e.g.
+Accelerator packages can require a released version of Optimum. For ONNX Runtime, install the released packages together in a separate environment:
 
 ```bash
-python -m pip install optimum[onnxruntime]@git+https://github.com/huggingface/optimum.git
+python -m pip install "optimum[onnxruntime]"
 ```
+
+To install the ONNX integration from source, follow the [Optimum ONNX installation guide](https://huggingface.co/docs/optimum-onnx/installation).
