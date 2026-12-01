@@ -229,6 +229,10 @@ def pipeline(
                 "You need to install either `optimum-onnx[onnxruntime]` to use ONNX Runtime as an accelerator, "
                 "or `optimum-intel[openvino]` to use OpenVINO as an accelerator."
             )
+    # `framework` was removed from transformers v5 pipelines, so only forward it when explicitly set
+    if framework is not None:
+        kwargs["framework"] = framework
+
     if accelerator == "ort":
         from optimum.onnxruntime import pipeline as ort_pipeline  # type: ignore
 
@@ -240,7 +244,6 @@ def pipeline(
             feature_extractor=feature_extractor,
             image_processor=image_processor,
             processor=processor,
-            framework=framework,
             revision=revision,
             use_fast=use_fast,
             token=token,
@@ -263,7 +266,6 @@ def pipeline(
             feature_extractor=feature_extractor,
             image_processor=image_processor,
             processor=processor,
-            framework=framework,
             revision=revision,
             use_fast=use_fast,
             token=token,
