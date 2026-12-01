@@ -19,10 +19,10 @@ from unittest import TestCase
 
 import torch
 from parameterized import parameterized
-from transformers import AutoConfig
+from transformers import AutoConfig, ViltConfig
 
 from optimum.utils import DTYPE_MAPPER, DummyAudioInputGenerator, DummyTextInputGenerator, DummyVisionInputGenerator
-from optimum.utils.normalized_config import NormalizedConfigManager
+from optimum.utils.normalized_config import NormalizedConfigManager, NormalizedVisionConfig
 from optimum.utils.testing_utils import grid_parameters
 
 
@@ -117,6 +117,19 @@ class GenerateDummy(TestCase):
         )
         self.validate_dtype_for_framework(input_generator, "pixel_values", framework, float_dtype)
         self.validate_dtype_for_framework(input_generator, "pixel_mask", framework, int_dtype)
+
+    @parameterized.expand([("pt",), ("np",)])
+    def test_generated_pixel_mask_keeps_unpadded_pixels(self, framework: str):
+        config = ViltConfig(image_size=8, patch_size=4)
+        generator = DummyVisionInputGenerator(
+            task="feature-extraction", normalized_config=NormalizedVisionConfig(config), batch_size=2
+        )
+
+        mask = generator.generate("pixel_mask", framework=framework, int_dtype="int32")
+
+        self.assertEqual(mask.shape, (2, 8, 8))
+        self.assertEqual(mask.dtype, getattr(DTYPE_MAPPER, framework)("int32"))
+        self.assertTrue((mask == 1).all())
 
     @parameterized.expand(
         grid_parameters(

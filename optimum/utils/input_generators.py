@@ -844,9 +844,11 @@ class DummyVisionInputGenerator(DummyInputGenerator):
 
     def generate(self, input_name: str, framework: str = "pt", int_dtype: str = "int64", float_dtype: str = "fp32"):
         if input_name == "pixel_mask":
+            # Dummy images have no padding, so every pixel is valid.
             return self.random_int_tensor(
                 shape=[self.batch_size, self.height, self.width],
-                max_value=1,
+                min_value=1,
+                max_value=2,
                 framework=framework,
                 dtype=int_dtype,
             )
