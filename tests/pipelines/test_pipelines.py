@@ -74,6 +74,10 @@ class ORTPipelineTest(unittest.TestCase):
             self.assertIn("score", result[0])
             self.assertIn("word", result[0])
 
+    @pytest.mark.skipif(
+        is_transformers_version(">=", "5.3"),
+        reason="requires transformers < v5.3 since the question-answering pipeline was removed",
+    )
     def test_question_answering_pipeline(self):
         """Test question answering ORT pipeline"""
         pipe = optimum_pipeline(task="question-answering", accelerator="ort")
@@ -123,6 +127,10 @@ class ORTPipelineTest(unittest.TestCase):
         self.assertIn("generated_text", result[0])
         self.assertTrue(result[0]["generated_text"].startswith(text))
 
+    @pytest.mark.skipif(
+        is_transformers_version(">=", "5"),
+        reason="requires transformers < v5 since the summarization pipeline was removed",
+    )
     def test_summarization_pipeline(self):
         """Test summarization ORT pipeline"""
         pipe = optimum_pipeline(task="summarization", accelerator="ort")
@@ -134,6 +142,10 @@ class ORTPipelineTest(unittest.TestCase):
         self.assertGreater(len(result), 0)
         self.assertIn("summary_text", result[0])
 
+    @pytest.mark.skipif(
+        is_transformers_version(">=", "5"),
+        reason="requires transformers < v5 since the translation pipeline was removed",
+    )
     def test_translation_pipeline(self):
         """Test translation ORT pipeline"""
         pipe = optimum_pipeline(task="translation_en_to_de", accelerator="ort")
@@ -145,6 +157,10 @@ class ORTPipelineTest(unittest.TestCase):
         self.assertGreater(len(result), 0)
         self.assertIn("translation_text", result[0])
 
+    @pytest.mark.skipif(
+        is_transformers_version(">=", "5"),
+        reason="requires transformers < v5 since the text2text-generation pipeline was removed",
+    )
     def test_text2text_generation_pipeline(self):
         """Test text2text generation ORT pipeline"""
         pipe = optimum_pipeline(task="text2text-generation", accelerator="ort")
@@ -209,6 +225,10 @@ class ORTPipelineTest(unittest.TestCase):
         self.assertGreater(len(result), 0)
         self.assertIn("generated_text", result[0])
 
+    @pytest.mark.skipif(
+        is_transformers_version(">=", "5.3"),
+        reason="requires transformers < v5.3 since the image-to-image pipeline was removed",
+    )
     def test_image_to_image_pipeline(self):
         """Test image to image ORT pipeline"""
         pipe = optimum_pipeline(task="image-to-image", accelerator="ort")
