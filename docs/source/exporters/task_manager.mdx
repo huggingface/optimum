@@ -25,18 +25,16 @@ The tasks supported might depend on the backend, but here are the mappings betwe
 
 <Tip>
 
-It is possible to know which tasks are supported for a model for a given backend, by doing:
+To list the tasks a backend supports for a model type, first import the backend's model configurations. The ONNX example requires the `optimum-onnx` package.
 
 ```python
+>>> import optimum.exporters.onnx.model_configs  # Registers the ONNX model configurations.
 >>> from optimum.exporters.tasks import TasksManager
 
->>> model_type = "distilbert"
->>> # For instance, for the ONNX export.
->>> backend = "onnx"
->>> distilbert_tasks = list(TasksManager.get_supported_tasks_for_model_type(model_type, backend).keys())
+>>> distilbert_tasks = TasksManager.get_supported_tasks_for_model_type("distilbert", "onnx", library_name="transformers")
 
->>> print(distilbert_tasks)
-['default', 'fill-mask', 'text-classification', 'multiple-choice', 'token-classification', 'question-answering']
+>>> sorted(distilbert_tasks)
+['feature-extraction', 'fill-mask', 'multiple-choice', 'question-answering', 'text-classification', 'token-classification']
 ```
 
 </Tip>
