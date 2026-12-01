@@ -131,7 +131,7 @@ def get_wikitext2(tokenizer: Any, seqlen: int, nsamples: int, split: str = "trai
     enc = tokenizer(text, return_tensors="pt")
     dataset = []
     for _ in range(nsamples):
-        i = random.randint(0, enc.input_ids.shape[1] - seqlen - 1)
+        i = random.randint(0, enc.input_ids.shape[1] - seqlen)
         j = i + seqlen
         inp = enc.input_ids[:, i:j]
         attention_mask = torch.ones_like(inp)
@@ -158,7 +158,7 @@ def get_c4(tokenizer: Any, seqlen: int, nsamples: int, split: str = "train"):
             enc = tokenizer(data[i]["text"], return_tensors="pt")
             if enc.input_ids.shape[1] >= seqlen:
                 break
-        i = random.randint(0, enc.input_ids.shape[1] - seqlen - 1)
+        i = random.randint(0, enc.input_ids.shape[1] - seqlen)
         j = i + seqlen
         inp = enc.input_ids[:, i:j]
         attention_mask = torch.ones_like(inp)
@@ -186,7 +186,7 @@ def get_c4_new(tokenizer: Any, seqlen: int, nsamples: int, split: str = "train")
             enc = tokenizer(data[i]["text"], return_tensors="pt")
             if enc.input_ids.shape[1] >= seqlen:
                 break
-        i = random.randint(0, enc.input_ids.shape[1] - seqlen - 1)
+        i = random.randint(0, enc.input_ids.shape[1] - seqlen)
         j = i + seqlen
         inp = enc.input_ids[:, i:j]
         attention_mask = torch.ones_like(inp)
