@@ -16,7 +16,7 @@
 
 import os
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import List, Optional, Union
 
 from huggingface_hub import HfApi
@@ -65,7 +65,7 @@ def find_files_matching_pattern(
             The pattern to use to list all the files that need to be checked.
         subfolder (`str`, defaults to `""`):
             In case the model files are located inside a subfolder of the model directory / repo on the Hugging
-            Face Hub, you can specify the subfolder name here.
+            Face Hub, you can specify the subfolder name here. The pattern is matched relative to this subfolder.
         token (`Optional[Union[bool,str]]`, defaults to `None`):
             The token to use as HTTP bearer authorization for remote files. If `True`, will use the token generated
             when running `huggingface-cli login` (stored in `huggingface_hub.constants.HF_TOKEN_PATH`).
@@ -80,14 +80,28 @@ def find_files_matching_pattern(
     """
 
     model_path = str(model_name_or_path) if isinstance(model_name_or_path, Path) else model_name_or_path
-    pattern = re.compile(subfolder + pattern)
+    pattern = re.compile(pattern)
     if os.path.isdir(model_path):
-        files = Path(model_path).glob(glob_pattern)
-        files = [p for p in files if re.search(pattern, str(p))]
-    else:
-        repo_files = HfApi(user_agent=http_user_agent(), token=token).list_repo_files(
-            model_path, revision=revision, token=token
-        )
-        files = [Path(p) for p in repo_files if re.match(pattern, p)]
+        model_dir = Path(model_path)
+        paths = model_dir.glob(glob_pattern)
+        if not subfolder:
+            return [path for path in paths if pattern.search(str(path))]
+        folder = model_dir / subfolder
+        return [
+            path
+            for path in paths
+            if path.is_relative_to(folder) and pattern.search(path.relative_to(folder).as_posix())
+        ]
 
-    return files
+    repo_files = HfApi(user_agent=http_user_agent(), token=token).list_repo_files(
+        model_path, revision=revision, token=token
+    )
+    if not subfolder:
+        return [Path(path) for path in repo_files if pattern.match(path)]
+    folder = PurePosixPath(subfolder)
+    paths = (PurePosixPath(path) for path in repo_files)
+    return [
+        Path(path)
+        for path in paths
+        if path.is_relative_to(folder) and pattern.match(path.relative_to(folder).as_posix())
+    ]
