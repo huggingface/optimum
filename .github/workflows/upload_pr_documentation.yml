@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    uses: huggingface/doc-builder/.github/workflows/upload_pr_documentation.yml@a12846defd1f1e7963ebac98bda504fc64a6f767  # main
+    uses: huggingface/doc-builder/.github/workflows/upload_pr_documentation.yml@d26805ec5ec7ff41528e68d4fccbafe495388713  # main
     with:
       package_name: optimum
     secrets:
