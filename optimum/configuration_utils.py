@@ -44,7 +44,8 @@ class BaseConfig(PretrainedConfig):
 
     @classmethod
     def _re_configuration_file(cls):
-        return re.compile(rf"{cls.FULL_CONFIGURATION_FILE.split('.')[0]}(.*)\.json")
+        stem, extension = os.path.splitext(cls.FULL_CONFIGURATION_FILE)
+        return re.compile(rf"{re.escape(stem)}\.?(.+){re.escape(extension)}")
 
     # Adapted from transformers.configuration_utils.PretrainedConfig.save_pretrained
     def save_pretrained(self, save_directory: Union[str, os.PathLike], push_to_hub: bool = False, **kwargs):
@@ -96,7 +97,7 @@ class BaseConfig(PretrainedConfig):
     @classmethod
     def get_configuration_file(cls, configuration_files: List[str]) -> str:
         """
-        Get the configuration file to use for this version of transformers.
+        Get the latest configuration file compatible with the installed version of Optimum.
 
         Args:
             configuration_files (`List[str]`): The list of available configuration files.
@@ -104,24 +105,21 @@ class BaseConfig(PretrainedConfig):
         Returns:
             `str`: The configuration file to use.
         """
-        configuration_files_map = {}
-        _re_configuration_file = cls._re_configuration_file()
-        for file_name in configuration_files:
-            search = _re_configuration_file.search(file_name)
-            if search is not None:
-                v = search.groups()[0]
-                configuration_files_map[v] = file_name
-        available_versions = sorted(configuration_files_map.keys())
-
-        # Defaults to FULL_CONFIGURATION_FILE and then try to look at some newer versions.
         configuration_file = cls.CONFIG_NAME
+        selected_version = None
         optimum_version = version.parse(__version__)
-        for v in available_versions:
-            if version.parse(v) <= optimum_version:
-                configuration_file = configuration_files_map[v]
-            else:
-                # No point going further since the versions are sorted.
-                break
+        pattern = cls._re_configuration_file()
+        for file_name in configuration_files:
+            match = pattern.fullmatch(os.path.basename(file_name))
+            if match is None:
+                continue
+            try:
+                file_version = version.Version(match.group(1))
+            except version.InvalidVersion:
+                continue
+            if file_version <= optimum_version and (selected_version is None or file_version >= selected_version):
+                configuration_file = file_name
+                selected_version = file_version
 
         return configuration_file
 
