@@ -57,26 +57,33 @@ After implementing it, your transformation can be used as a regular function:
 
 A reversible transformation implements both the transformation and its reverse, allowing to retrieve the original model from the transformed one. To implement such transformation, you need to subclass [`~optimum.fx.optimization.ReversibleTransformation`] and implement the [`~optimum.fx.optimization.ReversibleTransformation.transform`] and [`~optimum.fx.optimization.ReversibleTransformation.reverse`] methods.
 
-For instance, the following transformation is reversible:
+This transformation replaces subtractions with multiplications. Mark each changed node so that reversing the transformation leaves existing multiplications alone.
 
 ```python
 >>> import operator
+>>> from torch.fx import symbolic_trace
 >>> from optimum.fx.optimization import ReversibleTransformation
 
->>> class MulToMulTimesTwo(ReversibleTransformation):
+>>> class ChangeSubToMul(ReversibleTransformation):
 ...     def transform(self, graph_module):
 ...         for node in graph_module.graph.nodes:
-...             if node.op == "call_function" and node.target == operator.mul:
-...                 x, y = node.args
-...                 node.args = (2 * x, y)
+...             if node.op == "call_function" and node.target == operator.sub:
+...                 node.target = operator.mul
+...                 self.mark_as_transformed(node)
 ...         return graph_module
 ...
 ...     def reverse(self, graph_module):
-...         for node in graph_module.graph.nodes:
-...             if node.op == "call_function" and node.target == operator.mul:
-...                 x, y = node.args
-...                 node.args = (x / 2, y)
+...         for node in self.get_transformed_nodes(graph_module):
+...             node.target = operator.sub
+...             self.mark_as_restored(node)
 ...         return graph_module
+
+>>> traced = symbolic_trace(lambda x, y: (x - y, x * y))
+>>> transformation = ChangeSubToMul()
+>>> transformation(traced)(5, 2)
+(10, 10)
+>>> transformation(traced, reverse=True)(5, 2)
+(3, 10)
 ```
 
 ### Composing transformations together
@@ -85,5 +92,5 @@ As applying multiple transformations in chain is needed more often that not, [`~
 
 ```python
 >>> from optimum.fx.optimization import compose
->>> composition = compose(MulToMulTimesTwo(), ChangeMulToAdd())
+>>> composition = compose(ChangeSubToMul(), ChangeMulToAdd())
 ```
