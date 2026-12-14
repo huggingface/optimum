@@ -474,11 +474,17 @@ class ChangeTrueDivToMulByInverse(ReversibleTransformation):
         return graph_module
 
 
+def _uses_running_stats(batchnorm):
+    return not batchnorm.training and batchnorm.running_mean is not None and batchnorm.running_var is not None
+
+
 @add_end_docstrings(_ATTRIBUTES_DOCSTRING)
 class FuseBatchNorm2dInConv2d(Transformation):
     """
     Transformation that fuses `nn.BatchNorm2d` following `nn.Conv2d` into a single `nn.Conv2d`.
     The fusion will be done only if the convolution has the batch normalization as sole following node.
+
+    Batch normalization must be in evaluation mode with running statistics available.
 
     For example, fusion will not be done in the case
     ```
@@ -521,9 +527,13 @@ class FuseBatchNorm2dInConv2d(Transformation):
                     if len(node.args[0].users) > 1:  # Output of conv is used by other nodes
                         continue
 
+                    bn2d = graph_module.get_submodule(node.target)
+                    if not _uses_running_stats(bn2d):
+                        continue
+
                     fused_conv = self.fuse(
                         conv2d=graph_module.get_submodule(node.args[0].target),
-                        bn2d=graph_module.get_submodule(node.target),
+                        bn2d=bn2d,
                     )
 
                     # replace the old nn.Conv2d by the fused one
@@ -563,6 +573,8 @@ class FuseBatchNorm1dInLinear(Transformation):
     Transformation that fuses `nn.BatchNorm1d` following or preceding `nn.Linear` into a single `nn.Linear`.
     The fusion will be done only if the linear layer has the batch normalization as sole following node, or the batch normalization
     has the linear layer as sole following node.
+
+    Batch normalization must be in evaluation mode with running statistics available.
 
     For example, fusion will not be done in the case
     ```
@@ -609,6 +621,8 @@ class FuseBatchNorm1dInLinear(Transformation):
 
                     candidate_linear = graph_module.get_submodule(node.args[0].target)
                     candidate_batchnorm1d = graph_module.get_submodule(node.target)
+                    if not _uses_running_stats(candidate_batchnorm1d):
+                        continue
 
                     # will fuse only if the linear output features is equal to the batchnorm num features, this is the case with 2D tensors
                     # the case where the linear input is (N, C, L_in), output is (N, C, L_out) and C = L_out is NOT handled as can not be fused
@@ -640,6 +654,8 @@ class FuseBatchNorm1dInLinear(Transformation):
 
                     candidate_linear = graph_module.get_submodule(node.target)
                     candidate_batchnorm1d = graph_module.get_submodule(node.args[0].target)
+                    if not _uses_running_stats(candidate_batchnorm1d):
+                        continue
 
                     # will fuse only if the linear input features is equal to the batchnorm num features, this is the case with 2D tensors
                     # the case where the linear input is (N, C, L_in) and C = L_in is NOT handled as can not be fused
