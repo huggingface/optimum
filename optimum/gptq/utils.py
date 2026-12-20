@@ -97,7 +97,9 @@ def get_preceding_modules(model: nn.Module, module_name: str):
                 stop_adding = True
                 break
             _get_preceding_modules(child, module_name, name=new_name)
-        if not stop_adding:
+            if stop_adding:
+                break
+        if not stop_adding and name:
             previous_module_name.append(name)
         return previous_module_name
 
@@ -107,16 +109,21 @@ def get_preceding_modules(model: nn.Module, module_name: str):
 def get_device(obj: Union[torch.Tensor, nn.Module]):
     if isinstance(obj, torch.Tensor):
         return obj.device
-    return next(obj.parameters()).device
+    param = next(obj.parameters(), None)
+    if param is not None:
+        return param.device
+    buf = next(obj.buffers(), None)
+    if buf is not None:
+        return buf.device
+    raise ValueError(f"Could not determine device for module {obj.__class__.__name__} with no parameters or buffers.")
 
 
 def get_seqlen(model: nn.Module):
     if hasattr(model, "config"):
         model_config = model.config.to_dict()
-        if any(k in model_config for k in SEQLEN_KEYS_TRANSFORMERS):
-            for key in SEQLEN_KEYS_TRANSFORMERS:
-                if key in model_config:
-                    return model_config[key]
+        for key in SEQLEN_KEYS_TRANSFORMERS:
+            if model_config.get(key) is not None:
+                return model_config[key]
     logger.info(
         "We couldn't get the model sequence length. Setting it to 2048. You can overwrite this value by passing `model_seqlen` in` GPTQQuantizer`"
     )
@@ -132,6 +139,10 @@ def move_to(obj: torch.Tensor, device: torch.device):
 def nested_move_to(v, device):
     if isinstance(v, torch.Tensor):
         return move_to(v, device)
+    elif isinstance(v, dict):
+        return {k: nested_move_to(val, device) for k, val in v.items()}
+    elif isinstance(v, tuple) and hasattr(v, "_fields"):
+        return type(v)(*(nested_move_to(e, device) for e in v))
     elif isinstance(v, (list, tuple)):
         return type(v)([nested_move_to(e, device) for e in v])
     else:
