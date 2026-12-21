@@ -372,3 +372,36 @@ def test_get_parent():
             assert parent_name == ""
             parent_module = traced_model.get_submodule(parent_name)
             assert parent_module == traced_model
+
+
+def test_fuse_linear_batchnorm1d_non_affine():
+    for bn_before in (False, True):
+        if bn_before:
+            model = torch.nn.Sequential(
+                torch.nn.BatchNorm1d(4, affine=False),
+                torch.nn.Linear(4, 3),
+            )
+            bn = model[0]
+        else:
+            model = torch.nn.Sequential(
+                torch.nn.Linear(4, 3),
+                torch.nn.BatchNorm1d(3, affine=False),
+            )
+            bn = model[1]
+
+        model.eval()
+        with torch.no_grad():
+            bn.running_mean.copy_(torch.linspace(-1.0, 1.0, bn.num_features))
+            bn.running_var.copy_(torch.linspace(0.5, 2.0, bn.num_features))
+
+        inputs = torch.randn(5, 4)
+        with torch.no_grad():
+            expected = model(inputs)
+
+        traced_model = torch.fx.symbolic_trace(model)
+        transformed_model = FuseBatchNorm1dInLinear()(traced_model)
+
+        num_batchnorm1d = sum(1 for mod in transformed_model.modules() if isinstance(mod, torch.nn.BatchNorm1d))
+        assert num_batchnorm1d == 0, "BatchNorm1d with affine=False should be fused into Linear"
+        with torch.no_grad():
+            torch.testing.assert_close(transformed_model(inputs), expected)
