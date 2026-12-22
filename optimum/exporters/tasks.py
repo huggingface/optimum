@@ -1156,7 +1156,7 @@ class TasksManager:
 
         model_type = None
         model_class_name = None
-        kwargs = {"subfolder": subfolder, "revision": revision, "cache_dir": cache_dir, **model_kwargs}
+        kwargs = {"subfolder": subfolder, "revision": revision, "cache_dir": cache_dir, "token": token, **model_kwargs}
 
         if library_name == "transformers":
             config = AutoConfig.from_pretrained(model_name_or_path, **kwargs)
@@ -1184,7 +1184,6 @@ class TasksManager:
             model = model_class(f"hf_hub:{model_name_or_path}", pretrained=True, exportable=True)
             model = model.to(torch_dtype).to(device)
         elif library_name == "sentence_transformers":
-            token = model_kwargs.pop("token", None)
             cache_folder = model_kwargs.pop("cache_folder", None)
             trust_remote_code = model_kwargs.pop("trust_remote_code", False)
             model_kwargs["torch_dtype"] = torch_dtype

@@ -15,7 +15,7 @@
 import importlib
 import inspect
 from typing import Optional, Set
-from unittest import TestCase
+from unittest import TestCase, mock
 
 import pytest
 from transformers import BertConfig, Pix2StructForConditionalGeneration, VisualBertForQuestionAnswering
@@ -209,3 +209,27 @@ class TasksManagerTestCase(TestCase):
 
         self.assertEqual(inner_config.export_model_type, "transformer")
         self.assertIs(st_model.config, inner_config)
+
+    def test_get_model_from_task_forwards_token(self):
+        for library_name in ["transformers", "sentence_transformers"]:
+            with self.subTest(library_name=library_name), mock.patch(
+                "optimum.exporters.tasks.AutoConfig.from_pretrained", return_value=BertConfig()
+            ) as config_loader, mock.patch.object(
+                TasksManager, "get_model_class_for_task"
+            ) as get_model_class, mock.patch.object(
+                TasksManager, "standardize_model_attributes"
+            ):
+                TasksManager.get_model_from_task(
+                    "feature-extraction",
+                    "org/private-model",
+                    token="hf_secret",
+                    framework="pt",
+                    library_name=library_name,
+                )
+
+                model_class = get_model_class.return_value
+                if library_name == "transformers":
+                    self.assertEqual(config_loader.call_args.kwargs["token"], "hf_secret")
+                    self.assertEqual(model_class.from_pretrained.call_args.kwargs["token"], "hf_secret")
+                else:
+                    self.assertEqual(model_class.call_args.kwargs["token"], "hf_secret")
