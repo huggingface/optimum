@@ -1,0 +1,39 @@
+# coding=utf-8
+# Copyright 2026 The HuggingFace Team. All rights reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import pytest
+from transformers import SwinConfig, Swinv2Config
+
+from optimum.utils import DummyVisionInputGenerator
+from optimum.utils.normalized_config import NormalizedConfigManager, NormalizedVisionConfig
+
+
+@pytest.mark.parametrize("config_cls", [SwinConfig, Swinv2Config])
+def test_swin_normalized_vision_config(config_cls):
+    config = config_cls(image_size=64, num_channels=3)
+    normalized_config_cls = NormalizedConfigManager.get_normalized_config_class(config.model_type)
+    assert normalized_config_cls is NormalizedVisionConfig
+
+    normalized_config = normalized_config_cls(config)
+    assert normalized_config.image_size == 64
+    assert normalized_config.num_channels == 3
+
+    generator = DummyVisionInputGenerator(
+        task="image-classification",
+        normalized_config=normalized_config,
+        batch_size=2,
+    )
+    pixel_values = generator.generate("pixel_values", framework="pt")
+    assert tuple(pixel_values.shape) == (2, 3, 64, 64)
