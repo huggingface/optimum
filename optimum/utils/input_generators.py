@@ -844,11 +844,12 @@ class DummyVisionInputGenerator(DummyInputGenerator):
 
     def generate(self, input_name: str, framework: str = "pt", int_dtype: str = "int64", float_dtype: str = "fp32"):
         if input_name == "pixel_mask":
-            return self.random_int_tensor(
+            # Dummy images fill the entire frame, so every pixel is valid.
+            return self.constant_tensor(
                 shape=[self.batch_size, self.height, self.width],
-                max_value=1,
+                value=1,
                 framework=framework,
-                dtype=int_dtype,
+                dtype=DTYPE_MAPPER.pt(int_dtype) if framework == "pt" else DTYPE_MAPPER.np(int_dtype),
             )
         elif input_name in "visual_attention_mask":
             return self.random_mask_tensor(
