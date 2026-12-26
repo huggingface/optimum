@@ -237,6 +237,7 @@ class ReversibleTransformation(Transformation):
 class MergeLinears(ReversibleTransformation):
     """
     Transformation that merges linear layers that take the same input into one big linear layer.
+    Layers called more than once or whose parameters are read directly by the graph are left in place.
     """
 
     preserves_computation = True
@@ -366,19 +367,26 @@ class MergeLinears(ReversibleTransformation):
 
     def transform(self, graph_module: "GraphModule") -> "GraphModule":
         candidates = collections.defaultdict(list)
+        call_counts = collections.Counter()
+        attribute_owners = set()
         for node in graph_module.graph.nodes:
-            if node.op == "call_module":
+            if node.op == "get_attr":
+                attribute_owners.add(node.target.rpartition(".")[0])
+            elif node.op == "call_module":
                 mod = graph_module.get_submodule(node.target)
                 if isinstance(mod, torch.nn.Linear):
+                    call_counts[id(mod)] += 1
                     input_node = node.args[0]
                     candidates[input_node].append((node, mod))
 
-        # Only keep the candidates with more than one linear and the ones with the same number of
-        # output features.
-        candidates = {k: v for k, v in candidates.items() if len(v) > 1}
-
-        for input_node, t in candidates.items():
-            linear_nodes, linears = list(zip(*t))
+        # Merging deletes the original submodules. Keep any that other nodes still need.
+        for input_node, group in candidates.items():
+            eligible = [
+                (node, mod) for node, mod in group if call_counts[id(mod)] == 1 and node.target not in attribute_owners
+            ]
+            if len(eligible) < 2:
+                continue
+            linear_nodes, linears = zip(*eligible)
             self._merge_linears(graph_module, input_node, linear_nodes, linears)
 
         return graph_module
