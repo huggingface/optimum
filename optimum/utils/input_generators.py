@@ -1813,6 +1813,7 @@ class BartDummyTextInputGenerator(DummyTextInputGenerator):
         random_sequence_length_range: Optional[Tuple[int, int]] = None,
         random_num_choices_range: Optional[Tuple[int, int]] = None,
         force_eos_token_id_presence: bool = True,
+        padding_side: str = "right",
         **kwargs,
     ):
         super().__init__(
@@ -1824,6 +1825,7 @@ class BartDummyTextInputGenerator(DummyTextInputGenerator):
             random_batch_size_range=random_batch_size_range,
             random_sequence_length_range=random_sequence_length_range,
             random_num_choices_range=random_num_choices_range,
+            padding_side=padding_side,
         )
         self.force_eos_token_id_presence = force_eos_token_id_presence
         self.eos_token_id = normalized_config.eos_token_id
