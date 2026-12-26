@@ -91,6 +91,18 @@ class GenerateDummy(TestCase):
         for framework in self._FRAMEWORK_TO_SHAPE_CLS:
             self.validate_shape_for_framework(generator, input_name, framework, target_shape)
 
+    @parameterized.expand([("pt", "int64"), ("np", "int32")])
+    def test_pixel_mask_marks_unpadded_pixels_as_valid(self, framework: str, int_dtype: str):
+        config = AutoConfig.for_model("resnet")
+        normalized_config = NormalizedConfigManager.get_normalized_config_class(config.model_type)(config)
+        generator = DummyVisionInputGenerator(
+            task="image-classification", normalized_config=normalized_config, batch_size=2, height=8, width=12
+        )
+        mask = generator.generate("pixel_mask", framework=framework, int_dtype=int_dtype)
+        self.assertEqual(tuple(mask.shape), (2, 8, 12))
+        self.assertEqual(mask.dtype, getattr(DTYPE_MAPPER, framework)(int_dtype))
+        self.assertTrue((mask == 1).all())
+
     @parameterized.expand(
         grid_parameters(
             {
